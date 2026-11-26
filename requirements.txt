@@ -1,9 +1,4 @@
-statsmodels 
-pandas 
-numpy 
-pygam 
-prophet 
-ipynb
+pandas
 numpy
-scipy
-plotly
+statsmodels
+matplotlib
