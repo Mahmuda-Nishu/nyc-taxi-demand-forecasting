@@ -1,31 +1,53 @@
-# Assignment 1
-## Econ 8310 - Business Forecasting
+# NYC Taxi Demand Forecasting
 
-This assignment will make use of the models covered in Lessons 1 to 3. Models include:
+**Forecasting hourly taxi trips in New York City for a full month: forecast error cut by 54% by modeling the weekly cycle**
 
-- Vector AutoRegressive Moving Average (VARMA) Models
-- Generalized Additive Models (GAMs)
-- Exponential Smoothing models
+## Business question
+How many taxi trips will be requested in each hour of the coming month? Accurate hourly forecasts help a taxi operator plan how many drivers to put on the road at each time of day and day of the week.
 
-Your job will be to forecast the number of taxi trips requested during each hour in a week in New York City, utilizing past data about taxi trips in New York City. Your grade will be assigned based on the performance of your code, and will be based primarily on:
+## Data
+- `assignment_data_train.csv`: hourly NYC taxi trip counts for **all of 2018** (8,760 hours)
+- `actual_jan2019.csv`: actual hourly trips for **January 2019** (744 hours), used only to check the forecast
+- Average demand in January 2019: about **10,300 trips per hour**
 
-- Your code executing without errors
-- Storing your models to make predictions on new data
-- Making reasonable predictions based on the data provided
+## Method
+Both models use **Holt-Winters exponential smoothing** (statsmodels), trained on 2018 and asked to forecast all 744 hours of January 2019.
 
-The data is available at [https://github.com/dustywhite7/econ8310-assignment1/raw/main/assignment_data_train.csv](https://github.com/dustywhite7/econ8310-assignment1/raw/main/assignment_data_train.csv)
+| | Original model | Improved model |
+|---|---|---|
+| Seasonal cycle | Daily (24 hours) | **Weekly (168 hours)** |
+| Target | Raw trip counts | **Log of trip counts** |
 
-To complete this assignment, your code will need to contain the following:
+**Why the changes help:**
+- **Weekly cycle:** demand is not the same every day. Fridays and Saturdays are much busier than Mondays, which a 24-hour cycle cannot capture.
+- **Log transform:** the original model predicted *negative* trips at night (impossible). Modeling the log keeps every forecast positive and handles the bigger swings at busy hours.
 
-- One valid model. This can be one model of any kind covered in class to this point (see list above). For your model, be sure that you structure the model code as follows:
+## Results
 
-    - A forecasting algorithm named `model` using the implementation of one of the four models covered in weeks 1 to 3 (don't use other libraries, since I can't keep track of all of them). This model will use the number of trips in an hour as the dependent variable, and may or may not use exogenous variables from the remainder of the dataset.
-    - A fitted model named `modelFit`. This should be a model instance capable of generating forecasts by incorporating new data in the same shape as the data used in part (1).
-    - A vector of forecasts using the data from the test period named `pred`. You should predict each hour in January of the year following our training data (for 744 total predicted hours).
-    
-To make predictions, you can use the test data set found at the following link: [https://github.com/dustywhite7/econ8310-assignment1/raw/main/assignment_data_test.csv](https://github.com/dustywhite7/econ8310-assignment1/raw/main/assignment_data_test.csv)
+| Model | MAE (trips/hour) | RMSE | MAPE |
+|---|---|---|---|
+| Original (daily season, raw counts) | 2,987 | 3,627 | 48.1% |
+| **Improved (weekly season, log counts)** | **1,381** | **2,152** | **20.3%** |
 
-While the .ipynb file is a notebook for you to use as you experiment, you must put **all code necessary to complete this assignment into the file called `assignment1.py` found in the file tree**. If your notebook can be run as a script (ie - runs without errors when you restart the kernel and run all cells), then you can simply export your notebook to a .py file and overwrite `assignment1.py`.
+The improved model cuts the average hourly error by **54%**.
 
-**Note:** While all models from weeks 1 to 3 are available to you, they may not all be good fits to the data. I recommend considering the data carefully, then choosing 2-3 models to try. See which models seem to perform best on this data, and implement the best choice for the final submission of the project.
+![Forecast vs actual](forecast_vs_actual.png)
 
+**What the chart shows:** the improved model (red) follows the real demand (black) closely, including the busier weekend nights. The original model (gray) misses the weekly pattern and drops below zero at night. The improved model overestimates the first few days, because New Year's week has unusually low demand. Adding holiday effects would be the next improvement.
+
+## Files
+- `forecast.py`: trains both models, compares them with actual trips, and saves the chart
+- `model.pkl`: the trained improved model · `predictions.csv`: its January 2019 forecast
+- `assignment1.ipynb`: original notebook
+
+## Tools
+Python · pandas · statsmodels · Matplotlib
+
+## How to run
+```bash
+pip install -r requirements.txt
+python forecast.py
+```
+
+---
+*Original model built for ECON 8310 Business Forecasting, University of Nebraska Omaha; extended in 2026 with weekly seasonality, a log transform, and accuracy evaluation.*
